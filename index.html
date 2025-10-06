@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <title>Sombrela 360</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#4CAF50">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+  <link rel="apple-touch-icon" sizes="167x167" href="icons/icon-167.png">
+  <link rel="apple-touch-icon" sizes="152x152" href="icons/icon-152.png">
+  <link rel="apple-touch-icon" sizes="120x120" href="icons/icon-120.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <style>
+    :root{
+      --bg:#EFFEEC;--surface:#fff;--text:#0A0A0A;--muted:#6B7280;
+      --brand:#4CAF50;--brand-600:#2E7D32;--line:#D9E6D3;--radius:18px;
+    }
+    *{box-sizing:border-box} html,body{height:100%}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial;min-width:320px;touch-action:manipulation}
+    .hidden{display:none!important}
+    header{position:fixed;inset:0 0 auto 0;z-index:40;background:rgba(255,255,255,.75);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+    .top{display:flex;gap:8px;align-items:center;min-height:64px;padding:10px 14px}
+    nav{margin-left:auto;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
+    nav::-webkit-scrollbar{display:none}
+    .chip{border:1px solid var(--line);background:#fff;padding:10px 14px;border-radius:9999px;flex:0 0 auto}
+    .chip[aria-current="page"]{border-color:var(--brand);box-shadow:0 0 0 3px rgba(76,175,80,.18)}
+    main{padding:88px 16px 16px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+    .login{min-height:100dvh;display:grid;place-items:center;background:linear-gradient(180deg,#F8FAFF,#F2F2F7);padding:24px}
+    .login-card{width:min(420px,100%)}
+    .logo{width:104px;height:104px;border-radius:22px;object-fit:cover;box-shadow:0 8px 20px rgba(0,0,0,.18)}
+    .stack{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+    input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:16px}
+    input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(76,175,80,.18)}
+    .btn{padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--brand);color:#fff;font-weight:600}
+  </style>
+</head>
+<body>
+  <section id="login" class="login">
+    <div class="card login-card">
+      <div style="text-align:center">
+        <img class="logo" src="logo-sombrela360.jpg" alt="Logo Sombrela 360">
+        <div style="font-size:22px;font-weight:800;margin-top:8px">SOMBRELA 360</div>
+      </div>
+      <div class="stack">
+        <label>RUTA (ej. 17029)</label>
+        <input id="inpRuta" inputmode="numeric" placeholder="Ingresa tu número de ruta">
+        <label>Usuario (opcional)</label>
+        <input id="inpUser" placeholder="Tu nombre">
+        <label style="display:flex;align-items:center;gap:8px"><input id="chkRemember" type="checkbox"> Recordarme</label>
+        <button id="btnIngresar" class="btn">Ingresar</button>
+        <div id="loginMsg" style="color:#888;font-size:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <header id="topbar" class="hidden">
+    <div class="top">
+      <strong>Sombrela 360</strong>
+      <nav>
+        <button class="chip" id="tab-dashboard" data-tab="dashboard" aria-current="page">Dashboard</button>
+        <button class="chip" id="tab-registro" data-tab="registro">Registro</button>
+        <button class="chip" id="tab-cliente" data-tab="cliente">Cliente</button>
+        <button class="chip" id="tab-config" data-tab="config">Config</button>
+        <button class="chip" id="btnSalir">Salir</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="hidden">
+    <section id="view-dashboard" class="card">Bienvenido 👋</section>
+    <section id="view-registro"  class="card hidden">Registro</section>
+    <section id="view-cliente"   class="card hidden">Cliente</section>
+    <section id="view-config"    class="card hidden">Configuración</section>
+  </main>
+
+<script>
+(function(){
+  const qs=(s)=>document.querySelector(s), qsa=(s)=>Array.from(document.querySelectorAll(s));
+  const BASE={{'17029':{{con:[],sin:[]}},'17030':{{con:[],sin:[]}},'17031':{{con:[],sin:[]}},'17032':{{con:[],sin:[]}},'17033':{{con:[],sin:[]}},'17034':{{con:[],sin:[]}},'17035':{{con:[],sin:[]}}}};
+  let state={{ruta:null,user:null}};
+  const remember=JSON.parse(localStorage.getItem('sombrela360:remember')||'{{}}');
+  if(remember.ruta){qs('#inpRuta').value=remember.ruta;qs('#inpUser').value=remember.user||'';qs('#chkRemember').checked=true;}
+  qs('#btnIngresar').addEventListener('click',()=>{
+    const ruta=(qs('#inpRuta').value||'').trim();
+    if(!BASE[ruta]){ qs('#loginMsg').textContent='Ruta no registrada. Usa 17029–17035.'; return; }
+    const user=(qs('#inpUser').value||'').trim();
+    if(qs('#chkRemember').checked) localStorage.setItem('sombrela360:remember', JSON.stringify({ruta,user}));
+    else localStorage.removeItem('sombrela360:remember');
+    state={ruta,user};
+    qs('#login').classList.add('hidden');
+    qs('#topbar').classList.remove('hidden');
+    qs('#app').classList.remove('hidden');
+  });
+  qsa('.chip[data-tab]').forEach(btn=>btn.addEventListener('click',()=>{ 
+    const tab=btn.dataset.tab; 
+    qsa('.chip').forEach(b=>b.setAttribute('aria-current', b===btn?'page':'false'));
+    ['dashboard','registro','cliente','config'].forEach(id=>qs('#view-'+id).classList.toggle('hidden', id!==tab));
+  }));
+  document.addEventListener('click',e=>{ if(e.target && e.target.id==='btnSalir'){ qs('#app').classList.add('hidden'); qs('#topbar').classList.add('hidden'); qs('#login').classList.remove('hidden'); } });
+})();
+</script>
+
+<script>
+try{ if((location.protocol==='https:'||location.hostname==='localhost')&&'serviceWorker' in navigator){ navigator.serviceWorker.register('service-worker-v7.js'); } }catch(e){}
+</script>
+</body>
+</html>
